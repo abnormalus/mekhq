@@ -94,6 +94,7 @@ import megamek.logging.MMLogger;
 import mekhq.MHQConstants;
 import mekhq.MekHQ;
 import mekhq.campaign.Campaign;
+import mekhq.campaign.digitalGM.stratCon.deployment.OrganicLift;
 import mekhq.campaign.LocalHangar;
 import mekhq.campaign.ResolveScenarioTracker;
 import mekhq.campaign.campaignOptions.CampaignOption;
@@ -624,6 +625,13 @@ public class StratConRulesManager {
     public static @Nullable void generateReinforcementInterceptionScenario(Campaign campaign,
           StratConScenario linkedScenario, AbstractContract contract, StratConTrackState track,
           ScenarioTemplate template, Formation interceptedFormation) {
+        generateReinforcementInterceptionScenario(campaign, linkedScenario, contract, track, template,
+              interceptedFormation, List.of(interceptedFormation), List.of());
+    }
+
+    private static void generateReinforcementInterceptionScenario(Campaign campaign, StratConScenario linkedScenario,
+          AbstractContract contract, StratConTrackState track, ScenarioTemplate template, Formation interceptedFormation,
+          List<Formation> interceptedFormations, List<Unit> transportsAndEscorts) {
         CampaignOptions campaignOptions = campaign.getCampaignOptions();
         StratConCoords scenarioCoords = StratConGMs.opForDeployment(campaignOptions).getUnoccupiedCoords(track);
 
@@ -641,6 +649,17 @@ public class StratConRulesManager {
             return;
         }
 
+        for (Formation other : interceptedFormations) {
+            if (other.getId() != interceptedFormation.getId()) {
+                scenario.addPrimaryForce(other.getId());
+            }
+        }
+        for (Unit escort : transportsAndEscorts) {
+            if (!escort.isDeployed()) {
+                scenario.addUnit(escort, ScenarioForceTemplate.PRIMARY_FORCE_TEMPLATE_ID, false);
+                scenario.getBackingScenario().getFriendlyInstantReinforcements().add(escort.getId());
+            }
+        }
         finalizeBackingScenario(campaign, contract, track, true, scenario);
         scenario.setActionDate(campaign.getLocalDate());
         scenario.getBackingScenario().setStatus(ScenarioStatus.CURRENT);
@@ -2829,8 +2848,31 @@ public class StratConRulesManager {
             return result;
         }
 
-        // Reinforcement roll failed, make interception check
-        int interceptionOdds = calculateScenarioOdds(track, campaignState.getContract(), true);
+        return resolveReinforcementInterception(formation, campaignState, scenario, campaign, track, reportStatus,
+              0, List.of(formation), List.of());
+    }
+
+    /**
+     * Organic transport does not require an employer reinforcement check. If a flight fails and interception is enabled,
+     * it uses the same evasion and follow-up encounter as an ordinary failed reinforcement.
+     */
+    public static ReinforcementResultsType processOrganicLiftInterception(Formation formation,
+          StratConCampaignState campaignState, StratConScenario scenario, Campaign campaign, StratConTrackState track,
+          int bonusPercentagePoints, List<Formation> formations, List<Unit> transportsAndEscorts) {
+        StringBuilder report = new StringBuilder(getTextAt("mekhq.resources.AtBStratCon", "organicLift.interception"));
+        return resolveReinforcementInterception(formation, campaignState, scenario, campaign, track,
+              report, bonusPercentagePoints, formations, transportsAndEscorts);
+    }
+
+    private static ReinforcementResultsType resolveReinforcementInterception(Formation formation,
+          StratConCampaignState campaignState, StratConScenario scenario, Campaign campaign, StratConTrackState track,
+          StringBuilder reportStatus, int bonusPercentagePoints, List<Formation> interceptedFormations,
+          List<Unit> transportsAndEscorts) {
+        AbstractContract contract = campaignState.getContract();
+        final ResourceBundle resources = ResourceBundle.getBundle("mekhq.resources.AtBStratCon",
+              MekHQ.getMHQOptions().getLocale());
+        int interceptionOdds = Math.clamp(calculateScenarioOdds(track, contract, true) + bonusPercentagePoints,
+              0, 100);
         int interceptionRoll = randomInt(100);
 
         // Check passed
@@ -2910,7 +2952,8 @@ public class StratConRulesManager {
         ScenarioTemplate scenarioTemplate = getInterceptionScenarioTemplate(formation,
               campaign.getPlayerForce().getHangar());
 
-        generateReinforcementInterceptionScenario(campaign, scenario, contract, track, scenarioTemplate, formation);
+        generateReinforcementInterceptionScenario(campaign, scenario, contract, track, scenarioTemplate, formation,
+              interceptedFormations, transportsAndEscorts);
 
         return INTERCEPTED;
     }
@@ -4308,6 +4351,9 @@ public class StratConRulesManager {
 
             int primaryUnitType = force.getPrimaryUnitType(campaign);
             boolean noReinforcementRestriction = !reinforcements ||
+                                                       (currentScenario != null && !isCombatChallenge &&
+                                                             OrganicLift.plan(campaign, currentScenario.getBackingScenario(),
+                                                                   List.of(force)).covers(force)) ||
                                                        (getReinforcementType(force.getId(),
                                                              currentTrack,
                                                              campaign,

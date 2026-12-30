@@ -122,6 +122,14 @@ class StratConPage {
     private JSpinner spnSPAUpgradeIntensity;
     private JLabel lblReinforcementBaseTargetNumber;
     private JSpinner spnReinforcementBaseTargetNumber;
+    private JCheckBox chkUseOrganicLift;
+    private JLabel lblOrganicLiftArrivalTurn;
+    private JSpinner spnOrganicLiftArrivalTurn;
+    private JLabel lblOrganicLiftFailureDelay;
+    private JSpinner spnOrganicLiftFailureDelay;
+    private JCheckBox chkOrganicLiftInterception;
+    private JLabel lblOrganicLiftBotchBonus;
+    private JSpinner spnOrganicLiftBotchBonus;
     private JCheckBox chkAutoConfigMunitions;
 
     private JCheckBox chkClansObeyBiddingRules;
@@ -306,6 +314,14 @@ class StratConPage {
         spnSPAUpgradeIntensity.addMouseListener(createTipPanelUpdater("SPAUpgradeIntensity"));
         lblReinforcementBaseTargetNumber.addMouseListener(createTipPanelUpdater("ReinforcementBaseTargetNumber"));
         spnReinforcementBaseTargetNumber.addMouseListener(createTipPanelUpdater("ReinforcementBaseTargetNumber"));
+        chkUseOrganicLift.addMouseListener(createTipPanelUpdater("UseOrganicLift"));
+        lblOrganicLiftArrivalTurn.addMouseListener(createTipPanelUpdater("OrganicLiftArrivalTurn"));
+        spnOrganicLiftArrivalTurn.addMouseListener(createTipPanelUpdater("OrganicLiftArrivalTurn"));
+        lblOrganicLiftFailureDelay.addMouseListener(createTipPanelUpdater("OrganicLiftFailureDelay"));
+        spnOrganicLiftFailureDelay.addMouseListener(createTipPanelUpdater("OrganicLiftFailureDelay"));
+        chkOrganicLiftInterception.addMouseListener(createTipPanelUpdater("OrganicLiftInterception"));
+        lblOrganicLiftBotchBonus.addMouseListener(createTipPanelUpdater("OrganicLiftBotchBonus"));
+        spnOrganicLiftBotchBonus.addMouseListener(createTipPanelUpdater("OrganicLiftBotchBonus"));
         chkAutoConfigMunitions.addMouseListener(createTipPanelUpdater("AutoConfigMunitions"));
 
         // Content
@@ -446,6 +462,14 @@ class StratConPage {
               getMetadata(new Version("0.51.00")));
         spnReinforcementBaseTargetNumber = new CampaignOptionsSpinner("ReinforcementBaseTargetNumber",
               7, -10, 10, 1);
+        chkUseOrganicLift = new CampaignOptionsCheckBox("UseOrganicLift");
+        lblOrganicLiftArrivalTurn = new CampaignOptionsLabel("OrganicLiftArrivalTurn");
+        spnOrganicLiftArrivalTurn = new CampaignOptionsSpinner("OrganicLiftArrivalTurn", 2, 1, 20, 1);
+        lblOrganicLiftFailureDelay = new CampaignOptionsLabel("OrganicLiftFailureDelay");
+        spnOrganicLiftFailureDelay = new CampaignOptionsSpinner("OrganicLiftFailureDelay", 3, 0, 20, 1);
+        chkOrganicLiftInterception = new CampaignOptionsCheckBox("OrganicLiftInterception");
+        lblOrganicLiftBotchBonus = new CampaignOptionsLabel("OrganicLiftBotchBonus");
+        spnOrganicLiftBotchBonus = new CampaignOptionsSpinner("OrganicLiftBotchBonus", 50, 0, 100, 1);
         chkAutoConfigMunitions = new CampaignOptionsCheckBox("AutoConfigMunitions",
               getMetadata(new Version("0.50.01"),
                     CampaignOptionFlag.CUSTOM_SYSTEM,
@@ -572,9 +596,14 @@ class StratConPage {
               chkPlayerControlsAttachedUnits,
               chkUseAdvancedBuildingGunEmplacements,
               chkAutoConfigMunitions,
-              chkAutoGenerateOpForCallSigns);
+              chkAutoGenerateOpForCallSigns,
+              chkUseOrganicLift,
+              chkOrganicLiftInterception);
         panel.addRow(lblSPAUpgradeIntensity, spnSPAUpgradeIntensity);
         panel.addRow(lblReinforcementBaseTargetNumber, spnReinforcementBaseTargetNumber);
+        panel.addRow(lblOrganicLiftArrivalTurn, spnOrganicLiftArrivalTurn);
+        panel.addRow(lblOrganicLiftFailureDelay, spnOrganicLiftFailureDelay);
+        panel.addRow(lblOrganicLiftBotchBonus, spnOrganicLiftBotchBonus);
         panel.addRow(lblMinimumCallsignSkillLevel, comboMinimumCallsignSkillLevel);
 
         return panel;
@@ -669,6 +698,11 @@ class StratConPage {
         chkUseAdvancedBuildingGunEmplacements.setSelected(model.useAdvancedBuildingGunEmplacements);
         spnSPAUpgradeIntensity.setValue(model.spaUpgradeIntensity);
         spnReinforcementBaseTargetNumber.setValue(model.reinforcementBaseTargetNumber);
+        chkUseOrganicLift.setSelected(model.useOrganicLift);
+        spnOrganicLiftArrivalTurn.setValue(model.organicLiftArrivalTurn);
+        spnOrganicLiftFailureDelay.setValue(model.organicLiftFailureDelay);
+        chkOrganicLiftInterception.setSelected(model.organicLiftInterception);
+        spnOrganicLiftBotchBonus.setValue(model.organicLiftBotchBonus);
         chkAutoConfigMunitions.setSelected(model.autoConfigMunitions);
         chkClansObeyBiddingRules.setSelected(model.clansObeyBiddingRules);
         spnEnemyFacilityModifierDieSize.setValue(model.enemyFacilityModifierDieSize);
@@ -732,6 +766,11 @@ class StratConPage {
         model.useAdvancedBuildingGunEmplacements = chkUseAdvancedBuildingGunEmplacements.isSelected();
         model.spaUpgradeIntensity = (int) spnSPAUpgradeIntensity.getValue();
         model.reinforcementBaseTargetNumber = (int) spnReinforcementBaseTargetNumber.getValue();
+        model.useOrganicLift = chkUseOrganicLift.isSelected();
+        model.organicLiftArrivalTurn = (int) spnOrganicLiftArrivalTurn.getValue();
+        model.organicLiftFailureDelay = (int) spnOrganicLiftFailureDelay.getValue();
+        model.organicLiftInterception = chkOrganicLiftInterception.isSelected();
+        model.organicLiftBotchBonus = (int) spnOrganicLiftBotchBonus.getValue();
         model.autoConfigMunitions = chkAutoConfigMunitions.isSelected();
         model.clansObeyBiddingRules = chkClansObeyBiddingRules.isSelected();
         model.enemyFacilityModifierDieSize = (int) spnEnemyFacilityModifierDieSize.getValue();

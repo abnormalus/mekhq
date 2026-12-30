@@ -5211,6 +5211,12 @@ public class AtBDynamicScenarioFactory {
         // ordering they fall back to reinforcement arrival turns after a reload.
         processInstantArrivals(scenario, hangar);
         processDelayedArrivals(scenario, hangar, strategy);
+        for (Map.Entry<UUID, Integer> arrival : scenario.getOrganicLiftArrivalTurns().entrySet()) {
+            Unit unit = hangar.getUnit(arrival.getKey());
+            if (unit != null && unit.getScenarioId() == scenario.getId() && unit.getEntity() != null) {
+                unit.getEntity().setDeployRound(arrival.getValue());
+            }
+        }
     }
 
     /**

@@ -139,6 +139,26 @@ class AtBDynamicScenarioReinforcementListsTest {
     }
 
     @Test
+    void organicLiftReservationsAndFlightRollsSurviveAnXmlRoundTrip() throws Exception {
+        UUID ship = UUID.randomUUID();
+        UUID unit = UUID.randomUUID();
+        AtBDynamicScenario scenario = scenarioWithTemplate();
+        scenario.getOrganicLiftBayReservations().put(ship + ":0", 4.0);
+        scenario.getOrganicLiftFlights().put(ship, new AtBDynamicScenario.OrganicLiftFlight(5, 2, 5));
+        scenario.getOrganicLiftArrivalTurns().put(unit, 5);
+
+        AtBDynamicScenario loaded = load(writeToXml(scenario));
+
+        assertEquals(scenario.getOrganicLiftBayReservations(), loaded.getOrganicLiftBayReservations());
+        assertEquals(scenario.getOrganicLiftFlights(), loaded.getOrganicLiftFlights());
+        assertEquals(scenario.getOrganicLiftArrivalTurns(), loaded.getOrganicLiftArrivalTurns());
+        loaded.clearOrganicLift();
+        assertTrue(loaded.getOrganicLiftBayReservations().isEmpty());
+        assertTrue(loaded.getOrganicLiftFlights().isEmpty());
+        assertTrue(loaded.getOrganicLiftArrivalTurns().isEmpty());
+    }
+
+    @Test
     void individualUnitTemplateLinksSurviveAnXmlRoundTrip() throws Exception {
         UUID unitId = UUID.randomUUID();
         AtBDynamicScenario scenario = scenarioWithTemplate();

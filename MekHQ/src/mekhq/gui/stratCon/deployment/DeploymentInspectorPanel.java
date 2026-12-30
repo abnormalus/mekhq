@@ -288,6 +288,27 @@ public class DeploymentInspectorPanel extends JPanel {
         renderDossier(body.toString());
     }
 
+    public void showIndependentAerospace(Formation formation, List<Unit> fighters, int failureDelay) {
+        StringBuilder body = new StringBuilder(formationSummaryHtml(formation)).append("<br/><br/>");
+        body.append(getFormattedTextAt(RESOURCE_BUNDLE, "organicLift.aerospacePreview", 1 + failureDelay));
+        for (Unit fighter : fighters) {
+            body.append("<br/>").append(getFormattedTextAt(RESOURCE_BUNDLE, "organicLift.aerospacePilot",
+                  fighter.getName(), mekhq.campaign.digitalGM.stratCon.deployment.OrganicLift.pilotTarget(fighter)));
+        }
+        body.append("<br/>").append(formationRosterHtml(formation));
+        renderDossier(body.toString());
+    }
+
+    public void showOrganicLiftFormation(Formation formation, Unit ship, int targetNumber, int arrivalTurn,
+          int failedDelay) {
+        StringBuilder body = new StringBuilder();
+        body.append(formationSummaryHtml(formation)).append("<br/><br/>");
+        body.append(getFormattedTextAt(RESOURCE_BUNDLE, "organicLift.preview", ship.getName(), targetNumber,
+              arrivalTurn, arrivalTurn + failedDelay)).append("<br/>");
+        body.append(formationRosterHtml(formation));
+        renderDossier(body.toString());
+    }
+
     /**
      * Sets the persistent hex-and-environment block shown at the top of every dossier. Pass {@code null} scenario data
      * to clear it (for example, a bare-hex deployment with no scenario yet).

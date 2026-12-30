@@ -107,6 +107,19 @@ public class AtBDynamicScenario extends AtBScenario {
     private int friendlyReinforcementDelayReduction;
     private List<UUID> friendlyDelayedReinforcements;
     private List<UUID> friendlyInstantReinforcements;
+    private final Map<String, Double> organicLiftBayReservations = new LinkedHashMap<>();
+    private final Map<UUID, OrganicLiftFlight> organicLiftFlights = new LinkedHashMap<>();
+    private final Map<UUID, Integer> organicLiftArrivalTurns = new LinkedHashMap<>();
+
+    public record OrganicLiftFlight(int arrivalTurn, int roll, int targetNumber) {
+        public boolean failed() {
+            return roll == 2 || roll < targetNumber;
+        }
+
+        public boolean botched() {
+            return roll == 2;
+        }
+    }
     private int hostileReinforcementDelayReduction;
 
     // derived fields used for various calculations
@@ -499,6 +512,24 @@ public class AtBDynamicScenario extends AtBScenario {
         this.friendlyInstantReinforcements = friendlyInstantReinforcements;
     }
 
+    public Map<String, Double> getOrganicLiftBayReservations() {
+        return organicLiftBayReservations;
+    }
+
+    public Map<UUID, OrganicLiftFlight> getOrganicLiftFlights() {
+        return organicLiftFlights;
+    }
+
+    public Map<UUID, Integer> getOrganicLiftArrivalTurns() {
+        return organicLiftArrivalTurns;
+    }
+
+    public void clearOrganicLift() {
+        organicLiftBayReservations.clear();
+        organicLiftFlights.clear();
+        organicLiftArrivalTurns.clear();
+    }
+
     public int getFriendlyReinforcementDelayReduction() {
         return friendlyReinforcementDelayReduction;
     }
@@ -694,6 +725,19 @@ public class AtBDynamicScenario extends AtBScenario {
                   indent,
                   "friendlyInstantReinforcements",
                   getFriendlyInstantReinforcements());
+            for (Map.Entry<String, Double> reservation : organicLiftBayReservations.entrySet()) {
+                MHQXMLUtility.writeSimpleXMLTag(pw, indent, "organicLiftBay",
+                      reservation.getKey() + "," + reservation.getValue());
+            }
+            for (Map.Entry<UUID, OrganicLiftFlight> entry : organicLiftFlights.entrySet()) {
+                OrganicLiftFlight flight = entry.getValue();
+                MHQXMLUtility.writeSimpleXMLTag(pw, indent, "organicLiftFlight",
+                      entry.getKey() + "," + flight.arrivalTurn() + "," + flight.roll() + "," + flight.targetNumber());
+            }
+            for (Map.Entry<UUID, Integer> entry : organicLiftArrivalTurns.entrySet()) {
+                MHQXMLUtility.writeSimpleXMLTag(pw, indent, "organicLiftArrival",
+                      entry.getKey() + "," + entry.getValue());
+            }
             MHQXMLUtility.writeSimpleXMLTag(pw,
                   indent,
                   "hostileReinforcementDelayReduction",
@@ -854,6 +898,16 @@ public class AtBDynamicScenario extends AtBScenario {
                 for (String value : values) {
                     getFriendlyInstantReinforcements().add(UUID.fromString(value));
                 }
+            } else if (childNode.getNodeName().equalsIgnoreCase("organicLiftBay")) {
+                String[] values = childNode.getTextContent().trim().split(",");
+                organicLiftBayReservations.put(values[0], Double.parseDouble(values[1]));
+            } else if (childNode.getNodeName().equalsIgnoreCase("organicLiftFlight")) {
+                String[] values = childNode.getTextContent().trim().split(",");
+                organicLiftFlights.put(UUID.fromString(values[0]), new OrganicLiftFlight(Integer.parseInt(values[1]),
+                      Integer.parseInt(values[2]), Integer.parseInt(values[3])));
+            } else if (childNode.getNodeName().equalsIgnoreCase("organicLiftArrival")) {
+                String[] values = childNode.getTextContent().trim().split(",");
+                organicLiftArrivalTurns.put(UUID.fromString(values[0]), Integer.parseInt(values[1]));
             } else if (childNode.getNodeName().equalsIgnoreCase("hostileReinforcementDelayReduction")) {
                 setHostileReinforcementDelayReduction(MathUtility.parseInt(childNode.getTextContent().trim()));
             } else if (childNode.getNodeName().equalsIgnoreCase("effectiveOpForSkill")) {

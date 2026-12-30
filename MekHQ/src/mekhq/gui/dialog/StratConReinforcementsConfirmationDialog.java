@@ -139,6 +139,11 @@ public class StratConReinforcementsConfirmationDialog {
      */
     public StratConReinforcementsConfirmationDialog(Campaign campaign, TargetRoll targetNumber,
           int maximumSupportPoints, int costMultiplier) {
+        this(campaign, targetNumber, maximumSupportPoints, costMultiplier, 0);
+    }
+
+    public StratConReinforcementsConfirmationDialog(Campaign campaign, TargetRoll targetNumber,
+          int maximumSupportPoints, int costMultiplier, int organicFormationCount) {
         final String commanderAddress = campaign.getCommanderAddress();
 
         // Base reinforcement cost is equal to costMultiplier (which will always be at least 1)
@@ -151,7 +156,9 @@ public class StratConReinforcementsConfirmationDialog {
               null,
               getInCharacterMessage(commanderAddress, canReinforce),
               getButtons(campaign.isGM(), canReinforce, canInstantReinforce),
-              getOutOfCharacterMessage(),
+              getOutOfCharacterMessage() + (organicFormationCount == 0 ? "" :
+                    getFormattedTextAt(RESOURCE_BUNDLE,
+                          "StratConReinforcementsConfirmationDialog.organicLift", organicFormationCount)),
               null,
               false,
               canReinforce ? getSpinnerPanel(maximumSupportPoints, targetNumber, costMultiplier) : null,

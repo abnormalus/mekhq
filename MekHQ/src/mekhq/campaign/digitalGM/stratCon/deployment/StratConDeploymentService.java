@@ -33,6 +33,7 @@
 package mekhq.campaign.digitalGM.stratCon.deployment;
 
 import static mekhq.campaign.digitalGM.stratCon.StratConRulesManager.getReinforcementType;
+import static mekhq.campaign.digitalGM.stratCon.StratConRulesManager.processOrganicLiftInterception;
 import static mekhq.campaign.digitalGM.stratCon.StratConRulesManager.processReinforcementDeployment;
 import static mekhq.campaign.digitalGM.stratCon.StratConScenario.ScenarioState.REINFORCEMENTS_COMMITTED;
 import static mekhq.campaign.enums.DailyReportType.POLITICS;
@@ -42,6 +43,7 @@ import static mekhq.campaign.mission.scenarios.AtBDynamicScenarioFactory.transla
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,6 +66,8 @@ import mekhq.campaign.digitalGM.stratCon.pointOfInterest.StratConPointOfInterest
 import mekhq.campaign.force.Formation;
 import mekhq.campaign.mission.contract.AbstractContract;
 import mekhq.campaign.mission.contract.contractData.EnemyData;
+import mekhq.campaign.mission.scenarios.AtBDynamicScenario;
+import mekhq.campaign.mission.scenarios.AtBDynamicScenario.OrganicLiftFlight;
 import mekhq.campaign.mission.scenarios.ScenarioForceTemplate;
 import mekhq.campaign.unit.Unit;
 import mekhq.campaign.universe.commandGeneration.SupportCarrierDeployment;
@@ -151,14 +155,49 @@ public final class StratConDeploymentService {
     public static List<Formation> commitReinforcementForces(Campaign campaign, StratConCampaignState campaignState,
           StratConTrackState track, StratConScenario scenario, Map<String, List<Formation>> forcesByTemplate,
           @Nullable Integer reinforcementTargetNumber, boolean isGMReinforcement, boolean isInstantlyDeployed) {
+        return commitReinforcementForces(campaign, campaignState, track, scenario, forcesByTemplate,
+              reinforcementTargetNumber, isGMReinforcement, isInstantlyDeployed, OrganicLift.Plan.empty());
+    }
+
+    public static List<Formation> commitReinforcementForces(Campaign campaign, StratConCampaignState campaignState,
+          StratConTrackState track, StratConScenario scenario, Map<String, List<Formation>> forcesByTemplate,
+          @Nullable Integer reinforcementTargetNumber, boolean isGMReinforcement, boolean isInstantlyDeployed,
+          OrganicLift.Plan liftPlan) {
         List<UUID> delayedReinforcements = scenario.getBackingScenario().getFriendlyDelayedReinforcements();
         List<UUID> instantReinforcements = scenario.getBackingScenario().getFriendlyInstantReinforcements();
         List<Formation> committedFormations = new ArrayList<>();
+        Map<Unit, List<Formation>> liftGroups = new LinkedHashMap<>();
+        Map<Integer, String> templates = new LinkedHashMap<>();
+        for (Map.Entry<String, List<Formation>> entry : forcesByTemplate.entrySet()) {
+            for (Formation formation : entry.getValue()) {
+                templates.put(formation.getId(), entry.getKey());
+                OrganicLift.Load load = liftPlan.loads().get(formation.getId());
+                if (load != null) {
+                    liftGroups.computeIfAbsent(load.ship(), ship -> new ArrayList<>()).add(formation);
+                }
+            }
+        }
+        Set<Unit> committedShips = new HashSet<>();
 
         for (Map.Entry<String, List<Formation>> entry : forcesByTemplate.entrySet()) {
             String templateId = entry.getKey();
             for (Formation formation : entry.getValue()) {
                 committedFormations.add(formation);
+                OrganicLift.Load load = liftPlan.loads().get(formation.getId());
+                if (load != null) {
+                    if (committedShips.add(load.ship())) {
+                        commitOrganicLift(campaign, campaignState, track, scenario, liftPlan, load.ship(),
+                              liftGroups.get(load.ship()), templates);
+                    }
+                    continue;
+                }
+
+                List<Unit> aerospace = liftPlan.airSorties().get(formation.getId());
+                if (aerospace != null) {
+                    scenario.addForce(formation, templateId, campaign);
+                    OrganicLift.commitAerospace(campaign, scenario.getBackingScenario(), aerospace);
+                    continue;
+                }
 
                 ReinforcementEligibilityType reinforcementType = getReinforcementType(formation.getId(),
                       track,
@@ -189,6 +228,30 @@ public final class StratConDeploymentService {
         }
 
         return committedFormations;
+    }
+
+    private static void commitOrganicLift(Campaign campaign, StratConCampaignState campaignState,
+          StratConTrackState track, StratConScenario scenario, OrganicLift.Plan plan, Unit ship,
+          List<Formation> formations, Map<Integer, String> templates) {
+        AtBDynamicScenario backing = scenario.getBackingScenario();
+        boolean newFlight = !backing.getOrganicLiftFlights().containsKey(ship.getId());
+        List<OrganicLift.Load> loads = formations.stream().map(formation -> plan.loads().get(formation.getId())).toList();
+        OrganicLiftFlight flight = OrganicLift.commitFlight(campaign, backing, ship, loads);
+        if (newFlight && flight.failed() && campaign.getCampaignOptions().get(CampaignOption.ORGANIC_LIFT_INTERCEPTION)) {
+            int bonus = flight.botched() ? campaign.getCampaignOptions().get(CampaignOption.ORGANIC_LIFT_BOTCH_BONUS) : 0;
+            ReinforcementResultsType result = processOrganicLiftInterception(formations.getFirst(), campaignState,
+                  scenario, campaign, track, bonus, formations, OrganicLift.escorts(campaign, ship));
+            if (result.ordinal() >= ReinforcementResultsType.FAILED.ordinal()) {
+                for (Formation formation : formations) {
+                    scenario.addFailedReinforcements(formation.getId());
+                }
+                return;
+            }
+        }
+        for (Formation formation : formations) {
+            scenario.addForce(formation, templates.get(formation.getId()), campaign);
+            OrganicLift.applyArrival(backing, plan.loads().get(formation.getId()), flight.arrivalTurn());
+        }
     }
 
     /**

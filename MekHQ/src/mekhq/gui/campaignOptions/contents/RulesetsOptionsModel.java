@@ -57,6 +57,11 @@ class RulesetsOptionsModel {
     boolean useAdvancedBuildingGunEmplacements;
     int spaUpgradeIntensity;
     int reinforcementBaseTargetNumber;
+    boolean useOrganicLift;
+    int organicLiftArrivalTurn;
+    int organicLiftFailureDelay;
+    boolean organicLiftInterception;
+    int organicLiftBotchBonus;
     boolean autoConfigMunitions;
     boolean clansObeyBiddingRules;
     int enemyFacilityModifierDieSize;
@@ -109,6 +114,11 @@ class RulesetsOptionsModel {
         useAdvancedBuildingGunEmplacements = options.get(CampaignOption.USE_ADVANCED_BUILDING_GUN_EMPLACEMENTS);
         spaUpgradeIntensity = options.get(CampaignOption.SPA_UPGRADE_INTENSITY);
         reinforcementBaseTargetNumber = options.get(CampaignOption.REINFORCEMENT_BASE_TARGET_NUMBER);
+        useOrganicLift = options.get(CampaignOption.USE_ORGANIC_LIFT);
+        organicLiftArrivalTurn = options.get(CampaignOption.ORGANIC_LIFT_ARRIVAL_TURN);
+        organicLiftFailureDelay = options.get(CampaignOption.ORGANIC_LIFT_FAILURE_DELAY);
+        organicLiftInterception = options.get(CampaignOption.ORGANIC_LIFT_INTERCEPTION);
+        organicLiftBotchBonus = options.get(CampaignOption.ORGANIC_LIFT_BOTCH_BONUS);
         autoConfigMunitions = options.get(CampaignOption.AUTO_CONFIG_MUNITIONS);
         clansObeyBiddingRules = options.get(CampaignOption.CLANS_OBEY_BIDDING_RULES);
         enemyFacilityModifierDieSize = options.get(CampaignOption.ENEMY_FACILITY_MODIFIER_DIE_SIZE);
@@ -162,6 +172,11 @@ class RulesetsOptionsModel {
         options.set(CampaignOption.USE_ADVANCED_BUILDING_GUN_EMPLACEMENTS, useAdvancedBuildingGunEmplacements);
         options.set(CampaignOption.SPA_UPGRADE_INTENSITY, spaUpgradeIntensity);
         options.set(CampaignOption.REINFORCEMENT_BASE_TARGET_NUMBER, reinforcementBaseTargetNumber);
+        options.set(CampaignOption.USE_ORGANIC_LIFT, useOrganicLift);
+        options.set(CampaignOption.ORGANIC_LIFT_ARRIVAL_TURN, organicLiftArrivalTurn);
+        options.set(CampaignOption.ORGANIC_LIFT_FAILURE_DELAY, organicLiftFailureDelay);
+        options.set(CampaignOption.ORGANIC_LIFT_INTERCEPTION, organicLiftInterception);
+        options.set(CampaignOption.ORGANIC_LIFT_BOTCH_BONUS, organicLiftBotchBonus);
         options.set(CampaignOption.AUTO_CONFIG_MUNITIONS, autoConfigMunitions);
         options.set(CampaignOption.CLANS_OBEY_BIDDING_RULES, clansObeyBiddingRules);
         options.set(CampaignOption.ENEMY_FACILITY_MODIFIER_DIE_SIZE, enemyFacilityModifierDieSize);

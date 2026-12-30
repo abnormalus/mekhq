@@ -1151,6 +1151,16 @@ public final class CampaignOption<T> {
           of(Integer.class, 0, "spaUpgradeIntensity");
     public static final CampaignOption<Integer> REINFORCEMENT_BASE_TARGET_NUMBER =
           of(Integer.class, 7, "reinforcementBaseTargetNumber");
+    public static final CampaignOption<Boolean> USE_ORGANIC_LIFT =
+          of(Boolean.class, false, "useOrganicLift");
+    public static final CampaignOption<Integer> ORGANIC_LIFT_ARRIVAL_TURN =
+          of(Integer.class, 2, "organicLiftArrivalTurn");
+    public static final CampaignOption<Integer> ORGANIC_LIFT_FAILURE_DELAY =
+          of(Integer.class, 3, "organicLiftFailureDelay");
+    public static final CampaignOption<Boolean> ORGANIC_LIFT_INTERCEPTION =
+          of(Boolean.class, false, "organicLiftInterception");
+    public static final CampaignOption<Integer> ORGANIC_LIFT_BOTCH_BONUS =
+          of(Integer.class, 50, "organicLiftBotchBonus");
     public static final CampaignOption<Boolean> CLANS_OBEY_BIDDING_RULES =
           of(Boolean.class, true, "clansObeyBiddingRules");
     public static final CampaignOption<Integer> ALLIED_FACILITY_MODIFIER_DIE_SIZE =

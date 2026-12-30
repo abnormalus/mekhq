@@ -742,8 +742,9 @@ public class StratConScenario implements IStratConDisplayable {
         int backingScenarioId = getBackingScenarioID();
         Scenario backingScenario = campaign.getScenario(backingScenarioId);
 
-        if (backingScenarioId != -1 && backingScenario instanceof AtBDynamicScenario) {
-            AbstractContract contract = ((AtBDynamicScenario) backingScenario).getContract(campaign);
+        if (backingScenarioId != -1 && backingScenario instanceof AtBDynamicScenario dynamicScenario) {
+            dynamicScenario.clearOrganicLift();
+            AbstractContract contract = dynamicScenario.getContract(campaign);
             if (contract == null) {
                 return;
             }

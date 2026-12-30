@@ -71,6 +71,7 @@ import mekhq.campaign.digitalGM.stratCon.StratConScenario;
 import mekhq.campaign.digitalGM.stratCon.StratConTrackState;
 import mekhq.campaign.digitalGM.stratCon.deployment.DeploymentEvaluator;
 import mekhq.campaign.digitalGM.stratCon.deployment.DeploymentMode;
+import mekhq.campaign.digitalGM.stratCon.deployment.OrganicLift;
 import mekhq.campaign.digitalGM.stratCon.deployment.ReinforcementAdvisor;
 import mekhq.campaign.digitalGM.stratCon.deployment.ReinforcementCost;
 import mekhq.campaign.digitalGM.stratCon.deployment.ReinforcementRoll;
@@ -832,6 +833,21 @@ public class StratConDeploymentWizard extends JDialog {
             inspector.showUnit(unit);
         } else if (item instanceof Formation formation) {
             if (asReinforcement && (reinforcementAdvisor != null)) {
+                OrganicLift.Plan liftPlan = OrganicLift.plan(campaign, scenario.getBackingScenario(),
+                      groupStagedReinforcementsByTemplate().values().stream().flatMap(List::stream).toList());
+                OrganicLift.Load load = liftPlan.loads().get(formation.getId());
+                if (load != null) {
+                    inspector.showOrganicLiftFormation(formation, load.ship(), OrganicLift.pilotTarget(load.ship()),
+                          campaign.getCampaignOptions().get(CampaignOption.ORGANIC_LIFT_ARRIVAL_TURN),
+                          campaign.getCampaignOptions().get(CampaignOption.ORGANIC_LIFT_FAILURE_DELAY));
+                    return;
+                }
+                List<Unit> aerospace = liftPlan.airSorties().get(formation.getId());
+                if (aerospace != null) {
+                    inspector.showIndependentAerospace(formation, aerospace,
+                          campaign.getCampaignOptions().get(CampaignOption.ORGANIC_LIFT_FAILURE_DELAY));
+                    return;
+                }
                 ReinforcementEligibilityType eligibility = reinforcementAdvisor.getEligibility(formation.getId());
                 // Preview the roll at no support-point spent; the actual spend is chosen in the commit dialog.
                 boolean isManeuver = formation.getCombatRoleInMemory().isManeuver();
@@ -1458,12 +1474,13 @@ public class StratConDeploymentWizard extends JDialog {
         }
 
         Map<String, List<Formation>> forcesByTemplate = groupStagedReinforcementsByTemplate();
-        int selectedForceCount = stagedReinforcementForces.size();
+        int selectedForceCount = forcesByTemplate.values().stream().mapToInt(List::size).sum();
 
         if (campaign.getCampaignOptions().isUseStratConSinglesMode()) {
             StratConSinglesReinforcementsDialog dialog = new StratConSinglesReinforcementsDialog(campaign);
             if (dialog.getResponseType() == ReinforcementDialogResponseType.REINFORCE_GM_INSTANTLY) {
-                committedOut.addAll(applyReinforcements(forcesByTemplate, 0, true, true, false, null, null));
+                committedOut.addAll(applyReinforcements(forcesByTemplate, 0, true, true, false, null, null,
+                      OrganicLift.Plan.empty()));
                 return true;
             }
             return false;
@@ -1490,10 +1507,44 @@ public class StratConDeploymentWizard extends JDialog {
             brokeBatchallTerms = true;
         }
 
+        OrganicLift.Plan liftPlan = OrganicLift.plan(campaign, scenario.getBackingScenario(),
+              forcesByTemplate.values().stream().flatMap(List::stream).toList());
+        int employerForceCount = selectedForceCount - liftPlan.coveredCount();
+        if (liftPlan.coveredCount() > 0 && employerForceCount > availableSupportPoints && !campaign.isGM()) {
+            if (JOptionPane.showConfirmDialog(this,
+                  getFormattedTextAt(RESOURCE_BUNDLE, "organicLift.insufficientSupport", liftPlan.coveredCount()),
+                  getTextAt(RESOURCE_BUNDLE, "organicLift.title"), JOptionPane.OK_CANCEL_OPTION)
+                  != JOptionPane.OK_OPTION) {
+                return false;
+            }
+            Map<String, List<Formation>> organicOnly = new LinkedHashMap<>();
+            forcesByTemplate.forEach((key, formations) -> {
+                List<Formation> covered = formations.stream().filter(liftPlan::covers).toList();
+                if (!covered.isEmpty()) {
+                    organicOnly.put(key, covered);
+                }
+            });
+            committedOut.addAll(applyReinforcements(organicOnly, 0, false, false, brokeBatchallTerms,
+                  contract, enemy.getShortName(), liftPlan));
+            return true;
+        }
+        if (employerForceCount == 0 && liftPlan.coveredCount() > 0) {
+            if (JOptionPane.showConfirmDialog(this,
+                  getFormattedTextAt(RESOURCE_BUNDLE, "organicLift.confirm", liftPlan.coveredCount()),
+                  getTextAt(RESOURCE_BUNDLE, "organicLift.title"), JOptionPane.OK_CANCEL_OPTION)
+                  != JOptionPane.OK_OPTION) {
+                return false;
+            }
+            committedOut.addAll(applyReinforcements(forcesByTemplate, 0, false, false, brokeBatchallTerms,
+                  contract, enemy.getShortName(), liftPlan));
+            return true;
+        }
+
         StratConReinforcementsConfirmationDialog dialog = new StratConReinforcementsConfirmationDialog(campaign,
               targetNumber,
               availableSupportPoints,
-              selectedForceCount);
+              employerForceCount,
+              liftPlan.coveredCount());
         switch (dialog.getResponseType()) {
             case CANCEL -> {
                 return false;
@@ -1501,40 +1552,44 @@ public class StratConDeploymentWizard extends JDialog {
             case REINFORCE -> committedOut.addAll(applyPaidReinforcements(forcesByTemplate,
                   false,
                   dialog.getSupportPoints(),
-                  selectedForceCount,
+                  employerForceCount,
                   targetNumber,
                   brokeBatchallTerms,
                   contract,
-                  enemy.getShortName()));
+                  enemy.getShortName(),
+                  liftPlan));
             case REINFORCE_INSTANTLY -> committedOut.addAll(applyPaidReinforcements(forcesByTemplate,
                   true,
                   dialog.getSupportPoints(),
-                  selectedForceCount,
+                  employerForceCount,
                   targetNumber,
                   brokeBatchallTerms,
                   contract,
-                  enemy.getShortName()));
+                  enemy.getShortName(),
+                  liftPlan));
             case REINFORCE_GM -> committedOut.addAll(applyReinforcements(forcesByTemplate,
                   0,
                   true,
                   false,
                   brokeBatchallTerms,
                   contract,
-                  enemy.getShortName()));
+                  enemy.getShortName(),
+                  liftPlan));
             case REINFORCE_GM_INSTANTLY -> committedOut.addAll(applyReinforcements(forcesByTemplate,
                   0,
                   true,
                   true,
                   brokeBatchallTerms,
                   contract,
-                  enemy.getShortName()));
+                  enemy.getShortName(),
+                  liftPlan));
         }
         return true;
     }
 
     private List<Formation> applyPaidReinforcements(Map<String, List<Formation>> forcesByTemplate, boolean instant,
           int chosenSupportPoints, int selectedForceCount, TargetRoll targetNumber, boolean brokeBatchallTerms,
-          AbstractContract contract, String enemyCode) {
+          AbstractContract contract, String enemyCode, OrganicLift.Plan liftPlan) {
         ReinforcementCost cost = DeploymentEvaluator.reinforcementCost(chosenSupportPoints, instant, selectedForceCount);
         campaignState.changeSupportPoints(-cost.totalSupportPoints());
         int finalTargetNumber = targetNumber.getValue() + cost.targetNumberModifier();
@@ -1544,12 +1599,13 @@ public class StratConDeploymentWizard extends JDialog {
               instant,
               brokeBatchallTerms,
               contract,
-              enemyCode);
+              enemyCode,
+              liftPlan);
     }
 
     private List<Formation> applyReinforcements(Map<String, List<Formation>> forcesByTemplate, int targetNumber,
           boolean isGM, boolean isInstant, boolean brokeBatchallTerms, @Nullable AbstractContract contract,
-          @Nullable String enemyCode) {
+          @Nullable String enemyCode, OrganicLift.Plan liftPlan) {
         List<Formation> committed = StratConDeploymentService.commitReinforcementForces(campaign,
               campaignState,
               currentTrack,
@@ -1557,7 +1613,8 @@ public class StratConDeploymentWizard extends JDialog {
               forcesByTemplate,
               targetNumber,
               isGM,
-              isInstant);
+              isInstant,
+              liftPlan);
 
         if (brokeBatchallTerms && (contract != null) && (enemyCode != null)) {
             StratConDeploymentService.processBatchallBreach(campaign, contract, enemyCode);
