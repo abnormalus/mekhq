@@ -55,6 +55,7 @@ import megamek.common.bays.LightVehicleBay;
 import megamek.common.bays.MekBay;
 import megamek.common.bays.ProtoMekBay;
 import megamek.common.bays.SuperHeavyVehicleBay;
+import megamek.common.units.Aero;
 import megamek.common.units.Dropship;
 import megamek.common.units.Entity;
 import mekhq.campaign.Campaign;
@@ -187,9 +188,7 @@ public final class OrganicLift {
         List<Unit> fighters = new ArrayList<>();
         for (UUID id : formation.getAllUnits(true)) {
             Unit unit = campaign.getUnit(id);
-            if (unit == null || !(unit.getEntity() instanceof megamek.common.units.Aero aero)
-                      || !aero.isAerospaceFighter() || aero.doomedOnGround() || aero.getCurrentFuel() <= 0
-                      || !isReady(unit, campaign)) {
+            if (!isReadyAerospace(unit, campaign)) {
                 return List.of();
             }
             fighters.add(unit);
@@ -212,6 +211,12 @@ public final class OrganicLift {
             });
             scenario.getOrganicLiftArrivalTurns().put(fighter.getId(), flight.arrivalTurn());
         }
+    }
+
+    private static boolean isReadyAerospace(Unit unit, Campaign campaign) {
+        return unit != null && unit.getEntity() instanceof Aero aero
+                     && aero.isAerospaceFighter() && !aero.doomedOnGround() && aero.getCurrentFuel() > 0
+                     && isReady(unit, campaign);
     }
 
     private static boolean isReady(Unit unit, Campaign campaign) {
@@ -307,8 +312,7 @@ public final class OrganicLift {
         if (formation != null && formation.getParentFormation() != null) {
             for (UUID id : formation.getAllUnits(true)) {
                 Unit unit = campaign.getUnit(id);
-                if (unit != null && unit.getEntity() != null && unit.getEntity().isAerospaceFighter()
-                          && isReady(unit, campaign)) {
+                if (isReadyAerospace(unit, campaign)) {
                     escorts.add(unit);
                 }
             }

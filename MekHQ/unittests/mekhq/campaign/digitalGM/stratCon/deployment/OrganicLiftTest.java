@@ -45,8 +45,12 @@ import java.util.Map;
 import java.util.UUID;
 
 import megamek.common.bays.MekBay;
+import megamek.common.units.AeroSpaceFighter;
 import megamek.common.units.Mek;
 import megamek.common.units.Tank;
+import mekhq.campaign.Campaign;
+import mekhq.campaign.force.Formation;
+import mekhq.campaign.force.PlayerForce;
 import mekhq.campaign.unit.Unit;
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +100,41 @@ class OrganicLiftTest {
     void aerospaceHasIndependentFastArrival() {
         assertEquals(1, OrganicLift.aerospaceFlightResult(3, 4, 6).arrivalTurn());
         assertEquals(4, OrganicLift.aerospaceFlightResult(3, 4, 3).arrivalTurn());
+    }
+
+    @Test
+    void attachedEscortsMustBeReadyAndFueled() {
+        Campaign campaign = mock(Campaign.class);
+        PlayerForce force = mock(PlayerForce.class);
+        when(campaign.getPlayerForce()).thenReturn(force);
+        Unit ship = mock(Unit.class);
+        when(ship.getFormationId()).thenReturn(1);
+        Formation formation = new Formation("DropShip and escorts");
+        formation.setId(1);
+        formation.setParentFormation(new Formation("Company"));
+        when(force.getFormation(1)).thenReturn(formation);
+        Unit fueled = fighter(100);
+        Unit empty = fighter(0);
+        Unit separate = fighter(100);
+        for (Unit fighter : List.of(fueled, empty, separate)) {
+            when(campaign.getUnit(fighter.getId())).thenReturn(fighter);
+        }
+        formation.addUnit(fueled.getId());
+        formation.addUnit(empty.getId());
+
+        assertEquals(List.of(ship, fueled), OrganicLift.escorts(campaign, ship));
+    }
+
+    private static Unit fighter(int fuel) {
+        AeroSpaceFighter entity = new AeroSpaceFighter();
+        entity.setFuel(fuel);
+        Unit unit = mock(Unit.class);
+        when(unit.getId()).thenReturn(UUID.randomUUID());
+        when(unit.getEntity()).thenReturn(entity);
+        when(unit.isAvailable()).thenReturn(true);
+        when(unit.isFunctional()).thenReturn(true);
+        when(unit.isFullyCrewed()).thenReturn(true);
+        return unit;
     }
 
     private static List<Unit> lance() {
