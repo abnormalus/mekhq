@@ -1,6 +1,6 @@
 # Shared MekHQ campaign sessions — design proposal
 
-Status: design only. No multiplayer campaign code is implemented by this document.
+Status: first experimental host session, roster and unit-market view, and purchase proposals implemented on the shared-campaign branch; see [experimental setup and verification](shared-campaign-sessions-experimental.md). Native guest UI, mission handoff, TO&E modifications and MegaMekLab integration remain planned.
 
 ## Goals
 
