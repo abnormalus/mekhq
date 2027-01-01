@@ -149,6 +149,7 @@ public class MekHQMenuBar extends JMenuBar {
     private final CampaignGUI gui;
     private final MekHQ app;
 
+    private mekhq.gui.dialog.SharedCampaignDialog sharedCampaignDialog;
     private JMenu menuThemes;
     private JMenuItem miRetirementDefectionDialog;
     private JMenuItem miAwardEligibilityDialog;
@@ -196,6 +197,11 @@ public class MekHQMenuBar extends JMenuBar {
 
     @Override
     public void removeNotify() {
+        // A shared campaign listener must never outlive the campaign menu that owns it.
+        if (sharedCampaignDialog != null) {
+            sharedCampaignDialog.close();
+            sharedCampaignDialog = null;
+        }
         MekHQ.unregisterHandler(this);
         super.removeNotify();
     }
@@ -571,6 +577,18 @@ public class MekHQMenuBar extends JMenuBar {
         JMenu menuManage = new JMenu(getTextAt("menuManageCampaign.text"));
         menuManage.setMnemonic(KeyEvent.VK_G);
         menuManage.setName("manageMenu");
+
+        JMenuItem shareCampaign = new JMenuItem("Share Campaign (Experimental)…");
+        shareCampaign.addActionListener(event -> {
+            if (sharedCampaignDialog == null || sharedCampaignDialog.isClosed()) {
+                sharedCampaignDialog = mekhq.gui.dialog.SharedCampaignDialog.open(gui);
+            }
+            if (sharedCampaignDialog != null) {
+                sharedCampaignDialog.setVisible(true);
+                sharedCampaignDialog.toFront();
+            }
+        });
+        menuManage.add(shareCampaign);
 
         JMenuItem miGMToolsDialog = createMenuItem("miGMToolsDialog.text",
               event -> new GMToolsDialog(getFrame(), getGui(), null).setVisible(true));
