@@ -102,6 +102,7 @@ import mekhq.campaign.events.RepairStatusChangedEvent;
 import mekhq.campaign.events.units.UnitChangedEvent;
 import mekhq.campaign.events.units.UnitLogEvent;
 import mekhq.campaign.finances.Money;
+import mekhq.campaign.market.unitMarket.MercenaryAuctionSales;
 import mekhq.campaign.mission.scenarios.Scenario;
 import mekhq.campaign.parts.Part;
 import mekhq.campaign.parts.Refit;
@@ -188,6 +189,7 @@ public class UnitTableMouseAdapter extends JPopupMenuAdapter {
     public static final String COMMAND_HIRE_FULL = "HIRE_FULL";
     public static final String COMMAND_DISBAND = "DISBAND";
     public static final String COMMAND_SELL = "SELL";
+    public static final String COMMAND_SELL_MERCENARY_AUCTION = "SELL_MERCENARY_AUCTION";
     public static final String COMMAND_LOSS = "LOSS";
     public static final String COMMAND_MAINTENANCE_REPORT = "MAINTENANCE_REPORT";
     public static final String COMMAND_QUIRKS = "QUIRKS";
@@ -343,6 +345,28 @@ public class UnitTableMouseAdapter extends JPopupMenuAdapter {
         } else if (command.equals(COMMAND_SET_PART_QUALITY)) { // Single Unit only
             boolean reverse = gui.getCampaign().getCampaignOptions().get(CampaignOption.REVERSE_QUALITY_NAMES);
             new SetPartQualityDialog(gui.getFrame(), selectedUnit, reverse).setVisible(true);
+        } else if (command.equals(COMMAND_SELL_MERCENARY_AUCTION)) {
+            Campaign campaign = gui.getCampaign();
+            if (selectedUnit == null || !MercenaryAuctionSales.canSellUnitAtMercenaryAuction(campaign, selectedUnit)) {
+                return;
+            }
+            Person appraiser = MercenaryAuctionSales.getMercenaryAuctionAppraiser(campaign, selectedUnit);
+            String terms = appraiser == null
+                  ? "External broker: normal Merc Auction pricing, less 10% commission."
+                  : "Appraiser: " + appraiser.getFullName() + ". Expected price: 90–100% of intact value; no commission.";
+            int answer = JOptionPane.showConfirmDialog(gui.getFrame(),
+                  "Sell " + selectedUnit.getName() + " through the Merc Auction?\nIntact market value: "
+                        + selectedUnit.getPurchaseCost().toAmountAndSymbolString() + "\n" + terms
+                        + "\nThe sale will be final; pricing is resolved after confirmation.",
+                  "Merc Auction", JOptionPane.YES_NO_OPTION);
+            if (answer == JOptionPane.YES_OPTION) {
+                MercenaryAuctionSales.sellUnitAtMercenaryAuction(campaign, selectedUnit).ifPresentOrElse(
+                      value -> JOptionPane.showMessageDialog(gui.getFrame(),
+                            "Auction proceeds: " + value.toAmountAndSymbolString(), "Merc Auction",
+                            JOptionPane.INFORMATION_MESSAGE),
+                      () -> JOptionPane.showMessageDialog(gui.getFrame(),
+                            "Unit is no longer eligible for auction.", "Merc Auction", JOptionPane.WARNING_MESSAGE));
+            }
         } else if (command.equals(COMMAND_SELL)) {
             Money totalValue = Money.zero();
             List<Unit> sellableUnits = new ArrayList<>();
@@ -1357,6 +1381,12 @@ public class UnitTableMouseAdapter extends JPopupMenuAdapter {
                 menuItem.setActionCommand(COMMAND_SELL);
                 menuItem.addActionListener(this);
                 popup.add(menuItem);
+                if (oneSelected && MercenaryAuctionSales.canSellUnitAtMercenaryAuction(gui.getCampaign(), unit)) {
+                    menuItem = new JMenuItem("Sell via Merc Auction");
+                    menuItem.setActionCommand(COMMAND_SELL_MERCENARY_AUCTION);
+                    menuItem.addActionListener(this);
+                    popup.add(menuItem);
+                }
             }
 
             // region GM Mode
