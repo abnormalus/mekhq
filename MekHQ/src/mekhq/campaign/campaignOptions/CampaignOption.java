@@ -1081,6 +1081,8 @@ public final class CampaignOption<T> {
           of(Boolean.class, false, "useAdvancedScouting");
     public static final CampaignOption<Boolean> ESSENTIAL_SCENARIOS_ONLY =
           of(Boolean.class, false, "essentialScenariosOnly");
+    public static final CampaignOption<Integer> ESSENTIAL_SCENARIO_BUFFER_PERCENT =
+          of(Integer.class, 10, "essentialScenarioBufferPercent");
     public static final CampaignOption<Boolean> CONTRACTS_USE_SPECIAL_MECHANICS =
           of(Boolean.class, false, "contractsUseSpecialMechanics");
     public static final CampaignOption<Boolean> USE_EMPLOYER_LOST_PLANET_REACTIONS =

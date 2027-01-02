@@ -529,6 +529,10 @@ public class StratConContractInitializer {
         }
 
         campaignState.getStrategicScenarioSpawnDates().clear();
+        campaignState.setEssentialScenariosOffered(0);
+        campaignState.setEssentialVictoriesPaid(0);
+        campaignState.setPacedEssentialTarget(null);
+        campaignState.setLastEssentialOfferDate(null);
         campaignState.getScheduledPointsOfInterest().clear();
         campaignState.getEnemyEngineerDates().clear();
         campaignState.getFacilityAttackDates().clear();
@@ -2922,31 +2926,31 @@ public class StratConContractInitializer {
      * @param contract      the contract whose strategic scenarios are being spawned
      * @param scenarioCount how many strategic scenarios to spawn (skipped when not positive)
      */
-    public static void spawnScheduledStrategicScenarios(Campaign campaign, AbstractContract contract,
+    public static int spawnScheduledStrategicScenarios(Campaign campaign, AbstractContract contract,
           int scenarioCount) {
         if (scenarioCount <= 0) {
-            return;
+            return 0;
         }
 
         StratConCampaignState campaignState = contract.getStratConCampaignState();
         if (campaignState == null) {
-            return;
+            return 0;
         }
 
         // Objective scenarios are placed on a map; mapless play never placed them, so it spawns none here either.
         if (campaign.getCampaignOptions().isUseStratConMaplessMode()) {
-            return;
+            return 0;
         }
 
         ObjectiveParameters specificObjective = getEssentialScenarioObjective(
               StratConContractDefinition.getContractDefinition(contract.getObjectiveType()));
         if (specificObjective == null) {
-            return;
+            return 0;
         }
 
         // Each lands in a random sector. One whose sector is full tries the others, in random order, so none is lost
-        // while any sector has room. A sector with room that still fails - no template, say - is not the sector's
-        // fault, so no other is tried: they would fail, and log, the same way.
+        // while any sector has room. An unsuccessful generation may also be retried in the next sector.
+        int spawned = 0;
         for (int scenario = 0; scenario < scenarioCount; scenario++) {
             List<StratConTrackState> tracks = new ArrayList<>(campaignState.getTracks());
             boolean isSectorFound = false;
@@ -2956,20 +2960,22 @@ public class StratConContractInitializer {
                     continue;
                 }
 
-                initializeObjectiveScenarios(campaign,
+                int placed = initializeObjectiveScenarios(campaign,
                       contract,
                       track,
                       1,
                       specificObjective.getObjectiveScenarios(),
                       specificObjective.getObjectiveScenarioModifiers());
-                isSectorFound = true;
+                spawned += placed;
+                isSectorFound = placed > 0;
             }
 
             if (!isSectorFound) {
-                LOGGER.warn("Every sector of contract {} is full; an Essential scenario could not be placed.",
+                LOGGER.warn("An Essential scenario for contract {} could not be placed; retaining it for retry.",
                       contract.getName());
             }
         }
+        return spawned;
     }
 
     /**
@@ -3002,7 +3008,7 @@ public class StratConContractInitializer {
      * @param objectiveModifiers a list of optional {@link String} modifiers to apply to the generated scenarios; can be
      *                           {@code null} if no modifiers are required
      */
-    private static void initializeObjectiveScenarios(Campaign campaign, AbstractContract contract,
+    private static int initializeObjectiveScenarios(Campaign campaign, AbstractContract contract,
           StratConTrackState trackState, int numScenarios, List<String> objectiveScenarios,
           List<String> objectiveModifiers) {
         // pick scenario from subset
@@ -3011,6 +3017,10 @@ public class StratConContractInitializer {
         // run generateScenario() to apply all the necessary mods
         // apply objective mods (?)
 
+        int placed = 0;
+        if (objectiveScenarios == null || objectiveScenarios.isEmpty()) {
+            return placed;
+        }
         int trackSize = trackState.getWidth() * trackState.getHeight();
 
         for (int sCount = 0; sCount < numScenarios; sCount++) {
@@ -3034,7 +3044,7 @@ public class StratConContractInitializer {
             if (coords == null) {
                 LOGGER.error("Unable to place objective scenario on track {}, as all coords were occupied. Aborting.",
                       trackState.getDisplayableName());
-                return;
+                return placed;
             }
 
             // facility
@@ -3106,10 +3116,12 @@ public class StratConContractInitializer {
                 sso.setObjectiveType(StrategicObjectiveType.SpecificScenarioVictory);
                 sso.setDesiredObjectiveCount(1);
                 trackState.addStrategicObjective(sso);
+                placed++;
             } else if (facility != null) {
                 trackState.removeFacility(coords);
             }
         }
+        return placed;
     }
 
     /**

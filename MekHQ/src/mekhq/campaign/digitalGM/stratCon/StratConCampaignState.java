@@ -117,6 +117,11 @@ public class StratConCampaignState {
     // the day the week's normal scenarios were last rolled; see StratConScenarioTempo#isWeeklyRollDue
     private LocalDate lastWeeklyRollDate;
     private final List<LocalDate> strategicScenarioSpawnDates;
+    // Null in older saves; seeded from existing objectives when first reconciled.
+    private Integer essentialScenariosOffered;
+    private Integer essentialVictoriesPaid;
+    private Integer pacedEssentialTarget;
+    private LocalDate lastEssentialOfferDate;
     private final List<StratConScheduledPointOfInterest> scheduledPointsOfInterest;
     // enemy facility activity; see StratConEnemyFacilityActivity and StratConFacilityAttacks
     private LocalDate enemyEngineersScheduledUntil;
@@ -236,6 +241,39 @@ public class StratConCampaignState {
     @XmlElement(name = "strategicScenarioSpawnDate")
     public List<LocalDate> getStrategicScenarioSpawnDates() {
         return strategicScenarioSpawnDates;
+    }
+
+    public @Nullable Integer getEssentialScenariosOffered() {
+        return essentialScenariosOffered;
+    }
+
+    public void setEssentialScenariosOffered(@Nullable Integer offered) {
+        essentialScenariosOffered = offered;
+    }
+
+    public @Nullable Integer getEssentialVictoriesPaid() {
+        return essentialVictoriesPaid;
+    }
+
+    public void setEssentialVictoriesPaid(@Nullable Integer paid) {
+        essentialVictoriesPaid = paid;
+    }
+
+    public @Nullable Integer getPacedEssentialTarget() {
+        return pacedEssentialTarget;
+    }
+
+    public void setPacedEssentialTarget(@Nullable Integer target) {
+        pacedEssentialTarget = target;
+    }
+
+    @XmlJavaTypeAdapter(value = LocalDateAdapter.class)
+    public @Nullable LocalDate getLastEssentialOfferDate() {
+        return lastEssentialOfferDate;
+    }
+
+    public void setLastEssentialOfferDate(@Nullable LocalDate date) {
+        lastEssentialOfferDate = date;
     }
 
     public void addStrategicScenarioSpawnDate(LocalDate spawnDate) {

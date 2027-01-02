@@ -46,6 +46,7 @@ import mekhq.campaign.campaignOptions.CampaignOptions;
 import mekhq.campaign.digitalGM.*;
 import mekhq.campaign.digitalGM.stratCon.StratConCampaignState;
 import mekhq.campaign.digitalGM.stratCon.StratConContractInitializer;
+import mekhq.campaign.digitalGM.stratCon.StratConEssentialSchedule;
 import mekhq.campaign.digitalGM.stratCon.StratConReconnaissance;
 import mekhq.campaign.digitalGM.stratCon.StratConRulesManager;
 import mekhq.campaign.digitalGM.stratCon.StratConScenario;
@@ -423,26 +424,27 @@ public abstract class AbstractStratConGM extends AbstractDigitalGM {
      *
      * <p>At contract start each strategic scenario is assigned a random day within its scheduled month (see
      * {@code StratConContractInitializer#scheduleStrategicScenarioSpawnDates()}); those days are drained from
-     * {@link StratConCampaignState#getStrategicScenarioSpawnDates()} here. Every date on or before today is spawned and
-     * removed, so a skipped day or a save loaded past a date still catches up. Each due date is one scenario, placed
+     * {@link StratConCampaignState#getStrategicScenarioSpawnDates()} here. A due date is removed only after successful placement. Overdue dates are retried one per day, so a skipped
+     * day or a temporarily blocked sector still catches up without flooding the map. Each due date is one scenario, placed
      * across the tracks via {@link StratConContractInitializer#spawnScheduledStrategicScenarios}.</p>
      */
     private static void processScheduledStrategicScenarios(Campaign campaign, AbstractContract contract,
           StratConCampaignState campaignState, LocalDate today) {
-        List<LocalDate> spawnDates = campaignState.getStrategicScenarioSpawnDates();
-        if (spawnDates.isEmpty()) {
+        if (campaign.getCampaignOptions().isUseStratConMaplessMode()
+                  || !StratConContractInitializer.usesEssentialScenarios(contract,
+                        campaignState.isContractsUseSpecialMechanics())) {
             return;
         }
-
-        int before = spawnDates.size();
-        spawnDates.removeIf(spawnDate -> !spawnDate.isAfter(today));
-        int dueCount = before - spawnDates.size();
-
-        // The due dates are consumed above whatever happens. While a garrison-type contract is peaceful,
-        // between raids, those scenarios are simply skipped rather than spawned - there is no enemy activity to contest
-        // the objective - matching how the ambient weekly scenarios are discarded while peaceful.
-        if ((dueCount > 0) && !contract.isPeaceful()) {
-            StratConContractInitializer.spawnScheduledStrategicScenarios(campaign, contract, dueCount);
+        StratConEssentialSchedule.reconcile(campaign, contract, campaignState, today);
+        if (contract.isPeaceful() || !StratConEssentialSchedule.canOfferToday(contract, campaignState, today)) {
+            return;
+        }
+        List<LocalDate> spawnDates = campaignState.getStrategicScenarioSpawnDates();
+        LocalDate due = StratConEssentialSchedule.firstDue(spawnDates, today);
+        if (due != null && StratConContractInitializer.spawnScheduledStrategicScenarios(campaign, contract, 1) == 1) {
+            spawnDates.remove(due);
+            campaignState.setEssentialScenariosOffered(campaignState.getEssentialScenariosOffered() + 1);
+            campaignState.setLastEssentialOfferDate(today);
         }
     }
 

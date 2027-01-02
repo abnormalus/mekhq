@@ -5156,6 +5156,10 @@ public class StratConRulesManager {
 
                 // this must be done before removing the scenario from the track
                 // in case any objectives are linked to the scenario's coordinates
+                // Seed legacy counts before the current result changes the objective.
+                if (scenario.isStrategicObjective()) {
+                    StratConEssentialSchedule.seedLedger(campaignState);
+                }
                 updateStrategicObjectives(victory, scenario, track);
 
                 // Winning an Essential (strategic-objective) scenario pays the contract's combat bonus. Combat pay is a
@@ -5164,7 +5168,8 @@ public class StratConRulesManager {
                 // objectives. Other fights on a facility, objective or not, are not Essential, so never pay it; an
                 // Objective Raid's revealed facilities pay it once, when their objective is met (see
                 // awardFacilityObjectiveCombatBonus).
-                if (victory && scenario.isStrategicObjective()) {
+                if (victory && scenario.isStrategicObjective()
+                          && StratConEssentialSchedule.claimVictoryPayment(mission, campaignState)) {
                     awardCombatBonus(campaign, mission);
                 }
 

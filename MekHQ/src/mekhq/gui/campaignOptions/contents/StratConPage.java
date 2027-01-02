@@ -174,6 +174,8 @@ class StratConPage {
     private MMComboBox<StratConPlayType> comboStratConPlayType;
     private JCheckBox chkUseAdvancedScouting;
     private JCheckBox chkEssentialScenariosOnly;
+    private JLabel lblEssentialScenarioBufferPercent;
+    private JSpinner spnEssentialScenarioBufferPercent;
     private JCheckBox chkContractsUseSpecialMechanics;
     private JCheckBox chkUseEmployerLostPlanetReactions;
     private JCheckBox chkUseFacilityOperations;
@@ -335,6 +337,12 @@ class StratConPage {
         chkEssentialScenariosOnly = new CampaignOptionsCheckBox("EssentialScenariosOnly",
               getMetadata(new Version("0.51.01.1"), CampaignOptionFlag.CUSTOM_SYSTEM));
         chkEssentialScenariosOnly.addMouseListener(createTipPanelUpdater("EssentialScenariosOnly"));
+        lblEssentialScenarioBufferPercent = new CampaignOptionsLabel("EssentialScenarioBufferPercent",
+              getMetadata(new Version("0.51.01.17"), CampaignOptionFlag.CUSTOM_SYSTEM));
+        spnEssentialScenarioBufferPercent = new CampaignOptionsSpinner("EssentialScenarioBufferPercent",
+              10, 0, 100, 5);
+        lblEssentialScenarioBufferPercent.addMouseListener(createTipPanelUpdater("EssentialScenarioBufferPercent"));
+        spnEssentialScenarioBufferPercent.addMouseListener(createTipPanelUpdater("EssentialScenarioBufferPercent"));
         chkContractsUseSpecialMechanics = new CampaignOptionsCheckBox("ContractsUseSpecialMechanics",
               getMetadata(new Version("0.51.01.1"), CampaignOptionFlag.CUSTOM_SYSTEM));
         chkContractsUseSpecialMechanics.addMouseListener(createTipPanelUpdater("ContractsUseSpecialMechanics"));
@@ -561,6 +569,7 @@ class StratConPage {
               LABEL_COLUMN_WIDTH,
               CONTROL_COLUMN_WIDTH);
         panel.addRow(lblStratConPlayType, comboStratConPlayType);
+        panel.addRow(lblEssentialScenarioBufferPercent, spnEssentialScenarioBufferPercent);
         panel.addRow(lblSkillLevel, comboSkillLevel);
         panel.addRow(lblBoardScalingType, comboBoardScalingType);
         panel.addCheckBoxGrid(CHECKBOX_GRID_COLUMNS,
@@ -727,6 +736,7 @@ class StratConPage {
         comboStratConPlayType.setSelectedItem(model.stratConPlayType);
         chkUseAdvancedScouting.setSelected(model.useAdvancedScouting);
         chkEssentialScenariosOnly.setSelected(model.essentialScenariosOnly);
+        spnEssentialScenarioBufferPercent.setValue(model.essentialScenarioBufferPercent);
         chkContractsUseSpecialMechanics.setSelected(model.contractsUseSpecialMechanics);
         chkUseEmployerLostPlanetReactions.setSelected(model.useEmployerLostPlanetReactions);
         chkUseFacilityOperations.setSelected(model.useFacilityOperations);
@@ -795,6 +805,7 @@ class StratConPage {
         model.stratConPlayType = comboStratConPlayType.getSelectedItem();
         model.useAdvancedScouting = chkUseAdvancedScouting.isSelected();
         model.essentialScenariosOnly = chkEssentialScenariosOnly.isSelected();
+        model.essentialScenarioBufferPercent = (int) spnEssentialScenarioBufferPercent.getValue();
         model.contractsUseSpecialMechanics = chkContractsUseSpecialMechanics.isSelected();
         model.useEmployerLostPlanetReactions = chkUseEmployerLostPlanetReactions.isSelected();
         model.useFacilityOperations = chkUseFacilityOperations.isSelected();

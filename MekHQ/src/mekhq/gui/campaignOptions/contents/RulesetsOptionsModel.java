@@ -86,6 +86,7 @@ class RulesetsOptionsModel {
     StratConPlayType stratConPlayType;
     boolean useAdvancedScouting;
     boolean essentialScenariosOnly;
+    int essentialScenarioBufferPercent;
     boolean contractsUseSpecialMechanics;
     boolean useEmployerLostPlanetReactions;
     boolean useFacilityOperations;
@@ -143,6 +144,7 @@ class RulesetsOptionsModel {
         stratConPlayType = options.get(CampaignOption.STRAT_CON_PLAY_TYPE);
         useAdvancedScouting = options.get(CampaignOption.USE_ADVANCED_SCOUTING);
         essentialScenariosOnly = options.get(CampaignOption.ESSENTIAL_SCENARIOS_ONLY);
+        essentialScenarioBufferPercent = options.get(CampaignOption.ESSENTIAL_SCENARIO_BUFFER_PERCENT);
         contractsUseSpecialMechanics = options.get(CampaignOption.CONTRACTS_USE_SPECIAL_MECHANICS);
         useEmployerLostPlanetReactions = options.get(CampaignOption.USE_EMPLOYER_LOST_PLANET_REACTIONS);
         useFacilityOperations = options.get(CampaignOption.USE_FACILITY_OPERATIONS);
@@ -201,6 +203,7 @@ class RulesetsOptionsModel {
         options.set(CampaignOption.STRAT_CON_PLAY_TYPE, stratConPlayType);
         options.set(CampaignOption.USE_ADVANCED_SCOUTING, useAdvancedScouting);
         options.set(CampaignOption.ESSENTIAL_SCENARIOS_ONLY, essentialScenariosOnly);
+        options.set(CampaignOption.ESSENTIAL_SCENARIO_BUFFER_PERCENT, essentialScenarioBufferPercent);
         options.set(CampaignOption.CONTRACTS_USE_SPECIAL_MECHANICS, contractsUseSpecialMechanics);
         options.set(CampaignOption.USE_EMPLOYER_LOST_PLANET_REACTIONS, useEmployerLostPlanetReactions);
         options.set(CampaignOption.USE_FACILITY_OPERATIONS, useFacilityOperations);
